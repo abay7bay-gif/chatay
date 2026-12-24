@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>پنل موقعیت‌ها</title>
+  <style>
+    *{box-sizing:border-box}body{font-family:Tahoma,Arial;background:#f1f5f9;margin:0;padding:22px;color:#172033}
+    main{max-width:850px;margin:auto;background:white;border-radius:18px;padding:22px}
+    input,button{font:inherit;padding:12px;border-radius:9px;border:1px solid #cbd5e1}
+    button{background:#1d4ed8;color:white;border:0;cursor:pointer}
+    .entry{padding:15px 0;border-bottom:1px solid #e2e8f0;line-height:2}
+    a{color:#1d4ed8}small{color:#64748b}
+  </style>
+</head>
+<body>
+<main>
+  <h2>پنل مدیریت موقعیت‌ها</h2>
+  <p>رمز مدیریتی را وارد کن تا موقعیت‌هایی که با رضایت ارسال شده‌اند نمایش داده شوند.</p>
+  <input id="password" type="password" placeholder="رمز پنل" autocomplete="current-password">
+  <button id="load">نمایش موقعیت‌ها</button>
+  <div id="results" aria-live="polite"></div>
+</main>
+<script>
+  const results = document.getElementById("results");
+  document.getElementById("load").addEventListener("click", async () => {
+    results.textContent = "در حال دریافت…";
+    try {
+      const response = await fetch("/api/locations", {
+        headers: { "x-admin-password": document.getElementById("password").value }
+      });
+      if (!response.ok) throw new Error("رمز اشتباه است یا دریافت اطلاعات ممکن نیست.");
+      const items = await response.json();
+      results.replaceChildren();
+      if (!items.length) { results.textContent = "هنوز موقعیتی ارسال نشده است."; return; }
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "entry";
+        const date = new Date(item.receivedAt).toLocaleString("fa-IR");
+        const coords = `${item.latitude},${item.longitude}`;
+        const link = document.createElement("a");
+        link.href = `https://www.google.com/maps?q=${encodeURIComponent(coords)}`;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "نمایش روی نقشه";
+        div.append(`${date} — دقت تقریبی: ${item.accuracy ? Math.round(item.accuracy) + " متر" : "نامشخص"} — `);
+        div.append(link);
+        results.append(div);
+      });
+    } catch (error) {
+      results.textContent = error.message;
+    }
+  });
+</script>
+</body>
+</html>
